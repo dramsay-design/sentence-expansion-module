@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Dwaynna's Sentence Expansion Strategy Module</title>
+  <style>
+    :root{
+      --bg1:#070b1a; --bg2:#0e1a3a;
+      --stroke:rgba(255,255,255,.12);
+      --text:#eef2ff; --muted:#b9c4ff;
+      --accent:#7c8cff; --green:#38d39f; --gold:#ffcc66; --blue:#76a7ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(900px 600px at 18% 15%, rgba(124,140,255,.22), transparent 60%),
+        radial-gradient(900px 600px at 82% 25%, rgba(56,211,159,.14), transparent 60%),
+        linear-gradient(180deg,var(--bg1),var(--bg2));
+      padding:20px;
+    }
+    .wrap{width:min(1200px,100%)}
+    .top{
+      display:flex; justify-content:space-between; align-items:flex-end; gap:10px;
+      flex-wrap:wrap; margin-bottom:12px;
+    }
+    h1{margin:0; font-size:clamp(18px,2.2vw,28px)}
+    .sub{margin:6px 0 0; color:var(--muted); font-size:13px}
+    .controls{display:flex; gap:10px; flex-wrap:wrap}
+    button{
+      appearance:none; border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(24,33,74,.92), rgba(16,22,52,.92));
+      color:var(--text); padding:10px 12px; border-radius:12px;
+      cursor:pointer; font-weight:900; font-size:14px;
+      display:inline-flex; align-items:center; gap:8px;
+      box-shadow:0 12px 26px rgba(0,0,0,.26);
+      transition: transform .08s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    button:hover{border-color: rgba(124,140,255,.55); box-shadow:0 14px 30px rgba(0,0,0,.32)}
+    button:active{transform: translateY(1px)}
+    button.secondary{background: transparent; box-shadow:none}
+
+    .grid{display:grid; grid-template-columns: 1.15fr .85fr; gap:14px;}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      background: linear-gradient(180deg, rgba(12,18,44,.90), rgba(6,9,24,.84));
+      border:1px solid var(--stroke); border-radius:18px; padding:14px;
+      position:relative; overflow:hidden;
+    }
+    .card:before{
+      content:""; position:absolute; inset:-2px;
+      background:
+        radial-gradient(520px 220px at 15% 0%, rgba(124,140,255,.24), transparent 60%),
+        radial-gradient(520px 220px at 85% 12%, rgba(56,211,159,.16), transparent 60%);
+      pointer-events:none; filter: blur(1px);
+    }
+    .card>*{position:relative; z-index:1}
+
+    .row{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
+    .chips{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    .chip{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:6px 10px; border-radius:999px;
+      border:1px solid var(--stroke); background: rgba(255,255,255,.05);
+      font-size:12px; font-weight:950; letter-spacing:.35px;
+      text-transform:uppercase;
+    }
+    .chip.accent{border-color: rgba(124,140,255,.55)}
+    .chip.good{border-color: rgba(56,211,159,.45)}
+    .chip.gold{border-color: rgba(255,204,102,.45)}
+    .chip.blue{border-color: rgba(118,167,255,.45)}
+
+    .modeToggle{
+      display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      border-radius:14px; padding:8px;
+    }
+    .pill{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      color:var(--text);
+      padding:8px 10px; border-radius:12px;
+      cursor:pointer; font-weight:950; font-size:12px;
+      letter-spacing:.25px; text-transform:uppercase;
+      user-select:none;
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .pill.active{border-color: rgba(124,140,255,.55); background: rgba(124,140,255,.10)}
+
+    .scene{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      border-radius:16px;
+      padding:12px;
+      display:grid;
+      grid-template-rows:auto auto auto auto 1fr auto;
+      gap:10px;
+      overflow:hidden;
+    }
+    .caption{margin:0; color:var(--muted); font-size:13px; line-height:1.35}
+
+    .badgeLine{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+    .stepTitle{margin:0; font-size:15px; font-weight:1000}
+    .dots{display:flex; gap:8px; align-items:center}
+    .dot{
+      width:10px;height:10px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.06);
+      transition: all .25s ease;
+    }
+    .dot.active{
+      background: var(--accent);
+      border-color: rgba(124,140,255,.95);
+      box-shadow: 0 0 0 6px rgba(124,140,255,.12);
+    }
+
+    .explain{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      border-radius:14px;
+      padding:10px 12px;
+      display:grid;
+      gap:8px;
+    }
+    .exTop{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .exTop b{font-size:13px}
+    .exTop span{color:var(--muted); font-size:12px; font-weight:950; text-transform:uppercase; letter-spacing:.3px}
+    .exText{margin:0; font-size:13px; color:var(--text); line-height:1.35}
+    .keys{display:flex; gap:8px; flex-wrap:wrap}
+    .key{
+      border:1px dashed rgba(255,255,255,.18);
+      background: rgba(0,0,0,.12);
+      border-radius:999px;
+      padding:6px 10px;
+      font-size:12px;
+      font-weight:900;
+      color:var(--text);
+      white-space:nowrap;
+    }
+
+    .bank{
+      display:none;
+      border:1px solid rgba(118,167,255,.25);
+      background: rgba(118,167,255,.08);
+      border-radius:14px;
+      padding:10px 12px;
+    }
+    .bank.show{display:block}
+    .pairs{display:flex; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:12px; font-weight:900}
+    .pairs span{border:1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); padding:6px 10px; border-radius:999px}
+    .pairs b{color:var(--text)}
+
+    .stage{
+      border-radius:16px; overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+      background:
+        radial-gradient(900px 260px at 50% 0%, rgba(124,140,255,.14), transparent 60%),
+        radial-gradient(900px 260px at 50% 120%, rgba(56,211,159,.10), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.18));
+      min-height: 240px;
+      position:relative;
+    }
+    .ground{
+      position:absolute; left:0; right:0; bottom:0;
+      height:64px;
+      background: linear-gradient(180deg, rgba(56,211,159,.10), rgba(56,211,159,.03));
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+    .leaf{
+      position:absolute; left:-35px; bottom:40px;
+      width:250px; height:130px;
+      transform: rotate(-6deg);
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,.35));
+      opacity:.95;
+    }
+
+    .wordBoxRow{
+      position:absolute;
+      left:18px; right:18px;
+      bottom:92px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:flex-start;
+      flex-wrap:wrap;
+      pointer-events:none;
+    }
+    .wordBox{
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      border-radius:14px;
+      padding:8px 10px;
+      font-weight:900;
+      font-size:12px;
+      letter-spacing:.2px;
+      opacity:.95;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+    .wordBox .tag{
+      padding:4px 8px;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:950;
+      text-transform:uppercase;
+      letter-spacing:.25px;
+      border:1px solid rgba(56,211,159,.35);
+      background: rgba(56,211,159,.10);
+      color:#d7fff1;
+    }
+    .wordBox.theme .tag{border-color: rgba(255,204,102,.35); background: rgba(255,204,102,.10); color:#fff2cf}
+    .wordBox.acad .tag{border-color: rgba(118,167,255,.40); background: rgba(118,167,255,.10); color:#dcebff}
+    .wordBox.hidden{opacity:0; transform: translateY(6px); transition: opacity .35s ease, transform .35s ease}
+    .wordBox.show{opacity:.95; transform: translateY(0)}
+
+    .catWrap{
+      position:absolute; left:60px; bottom:66px;
+      width:260px; height:140px;
+      transform: translateX(0);
+      transition: transform .95s ease;
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,.35));
+    }
+    .catWrap.crawl svg .seg{animation: wiggle 0.55s ease-in-out infinite;}
+    .catWrap.crawl svg .seg:nth-child(2){animation-delay: .08s}
+    .catWrap.crawl svg .seg:nth-child(3){animation-delay: .16s}
+    .catWrap.crawl svg .seg:nth-child(4){animation-delay: .24s}
+    @keyframes wiggle{0%,100%{transform: translateY(0)}50%{transform: translateY(-6px)}}
+    .catWrap.talk svg .head{animation: nod .45s ease-in-out infinite;}
+    @keyframes nod{0%,100%{transform: rotate(0deg)}50%{transform: rotate(-7deg)}}
+    .catWrap.point svg .arm{opacity:1; transform: translateX(0)}
+    .catWrap:not(.point) svg .arm{opacity:0; transform: translateX(-10px)}
+    .arm{transition: opacity .25s ease, transform .25s ease}
+
+    .thought{
+      position:absolute; left:320px; bottom:156px;
+      width:280px;
+      opacity:0; transform: translateY(10px);
+      transition: opacity .5s ease, transform .5s ease;
+      pointer-events:none;
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,.35));
+    }
+    .thought.show{opacity:1; transform: translateY(0)}
+
+    .chrysalis, .butterfly{
+      position:absolute; left:140px; bottom:95px;
+      width:175px; height:135px;
+      opacity:0; transform: translateY(10px) scale(.98);
+      transition: opacity .6s ease, transform .6s ease;
+      pointer-events:none;
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,.35));
+    }
+    .show{opacity:1 !important; transform: translateY(0) scale(1) !important;}
+    .butterfly.show{animation: flutter 3.6s ease-in-out infinite;}
+    @keyframes flutter{
+      0%{transform: translate(0,0) scale(1)}
+      25%{transform: translate(60px,-30px) scale(1.02)}
+      50%{transform: translate(120px,-6px) scale(1.02)}
+      75%{transform: translate(70px,-44px) scale(1.02)}
+      100%{transform: translate(0,0) scale(1)}
+    }
+
+    .bubble{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      border-radius:16px;
+      padding:12px;
+    }
+    .bubbleTop{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
+    .bubbleTop strong{font-size:13px}
+    .bubbleTop span{color:var(--muted); font-size:12px; font-weight:950; letter-spacing:.3px; text-transform:uppercase}
+    .tokens{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end}
+    .token{
+      display:inline-block;
+      padding:8px 10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      font-weight:900;
+      font-size:14px;
+      opacity:1;
+      transform:none;
+      filter:none;
+      animation:none;
+    }
+    /* Only animate newly added words */
+    .token.added{
+      border-color: rgba(56,211,159,.35); background: rgba(56,211,159,.09);
+      opacity:0; transform: translateY(8px); filter: blur(1px);
+      animation: popIn .55s ease forwards;
+    }
+    .token.added.theme{border-color: rgba(255,204,102,.35); background: rgba(255,204,102,.10)}
+    .token.added.acad{border-color: rgba(118,167,255,.40); background: rgba(118,167,255,.12)}
+    @keyframes popIn{to{opacity:1; transform:translateY(0); filter:blur(0)}}
+
+    .sideStep{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      border-radius:14px;
+      padding:12px;
+      transition: border-color .25s ease, background .25s ease, transform .25s ease;
+      margin-bottom:10px;
+    }
+    .sideStep.active{
+      border-color: rgba(124,140,255,.55);
+      background: rgba(124,140,255,.08);
+      transform: translateY(-1px);
+    }
+    .sideStep h3{margin:0 0 6px;font-size:14px}
+    .sideStep p{margin:0;color:var(--muted);font-size:13px;line-height:1.35}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Dwaynna's Sentence Expansion Strategy Module</h1>
+        <p class="sub">Space = Play/Pause • → = Next • R = Reset</p>
+      </div>
+      <div class="controls">
+        <button type="button" id="playBtn">▶ Play</button>
+        <button type="button" id="nextBtn" class="secondary">Next</button>
+        <button type="button" id="resetBtn" class="secondary">Reset</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="row">
+          <div class="chips">
+            <span class="chip accent">Keep</span>
+            <span class="chip good">Add</span>
+            <span class="chip gold">Prove</span>
+            <span class="chip blue">Upgrade</span>
+          </div>
+
+          <div class="modeToggle">
+            <div class="pill active" id="litBtn" role="button" tabindex="0">Literature</div>
+            <div class="pill" id="infoBtn" role="button" tabindex="0">Informational</div>
+          </div>
+        </div>
+
+        <div class="scene">
+          <p class="caption">
+            <strong>Question:</strong> How does the caterpillar’s transformation connect to the message of the song about growth and believing in yourself?
+          </p>
+
+          <div class="badgeLine">
+            <h2 class="stepTitle" id="stepTitle">Start</h2>
+            <div class="dots" id="dots"></div>
+          </div>
+
+          <div class="explain" aria-live="polite">
+            <div class="exTop">
+              <b id="exLabel">Start</b>
+              <span>What to add</span>
+            </div>
+            <p class="exText" id="exText"></p>
+            <div class="keys" id="exKeys"></div>
+          </div>
+
+          <div class="bank" id="bank">
+            <div class="pairs">
+              <span><b>changes</b>→transforms</span>
+              <span><b>shows</b>→demonstrates</span>
+              <span><b>helps</b>→supports</span>
+              <span><b>grow</b>→develop</span>
+              <span><b>can</b>→allows</span>
+            </div>
+          </div>
+
+          <div class="stage">
+            <svg class="leaf" viewBox="0 0 260 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M20 92C60 30 140 10 220 26C244 31 252 50 248 67C236 120 148 132 96 126C56 122 24 112 20 92Z"
+                    fill="rgba(56,211,159,.35)" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
+              <path d="M40 96C110 78 172 58 230 38" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <path d="M76 112C96 92 116 74 140 60" stroke="rgba(255,255,255,.14)" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <path d="M116 118C132 98 152 78 176 64" stroke="rgba(255,255,255,.12)" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </svg>
+
+            <div class="wordBoxRow">
+              <div class="wordBox hidden" id="box1"><span class="tag">WHO/WHAT</span>Details / Reason</div>
+              <div class="wordBox hidden" id="box2"><span class="tag">WHY</span>Reason</div>
+              <div class="wordBox hidden theme" id="box3"><span class="tag" id="box3tag">MESSAGE</span><span id="box3txt">Theme</span></div>
+              <div class="wordBox hidden acad" id="box4"><span class="tag">ACADEMIC</span>Upgrade</div>
+            </div>
+
+            <div class="catWrap talk" id="catWrap" aria-hidden="true">
+              <svg viewBox="0 0 300 190" xmlns="http://www.w3.org/2000/svg">
+                <g class="seg" style="transform-box: fill-box; transform-origin: 50% 50%;">
+                  <circle cx="132" cy="118" r="30" fill="rgba(56,211,159,.55)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+                </g>
+                <g class="seg" style="transform-box: fill-box; transform-origin: 50% 50%;">
+                  <circle cx="168" cy="118" r="30" fill="rgba(56,211,159,.52)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+                </g>
+                <g class="seg" style="transform-box: fill-box; transform-origin: 50% 50%;">
+                  <circle cx="204" cy="118" r="30" fill="rgba(56,211,159,.48)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+                </g>
+                <g class="seg" style="transform-box: fill-box; transform-origin: 50% 50%;">
+                  <circle cx="240" cy="118" r="30" fill="rgba(56,211,159,.44)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+                </g>
+                <g class="head" style="transform-box: fill-box; transform-origin: 35% 55%;">
+                  <circle cx="100" cy="104" r="26" fill="rgba(56,211,159,.62)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+                  <circle cx="92" cy="100" r="4" fill="#0b1020"/>
+                  <circle cx="108" cy="100" r="4" fill="#0b1020"/>
+                  <path d="M90 114C96 122 104 122 110 114" stroke="rgba(255,255,255,.55)" stroke-width="3" fill="none" stroke-linecap="round"/>
+                </g>
+                <g class="arm" style="transform-box: fill-box; transform-origin: 0% 50%;">
+                  <path d="M122 134C104 150 84 156 62 156" stroke="rgba(255,255,255,.55)" stroke-width="6" fill="none" stroke-linecap="round"/>
+                  <circle cx="60" cy="156" r="6" fill="rgba(255,204,102,.9)"/>
+                </g>
+              </svg>
+            </div>
+
+            <svg class="thought" id="thought" viewBox="0 0 300 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M50 104C24 96 18 78 32 64C24 44 40 26 64 28C76 14 96 14 106 28C124 14 146 16 154 34C176 30 192 46 188 64C204 78 194 98 174 104C162 124 132 128 112 114C92 126 66 122 50 104Z"
+                    fill="rgba(124,140,255,.18)" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
+              <text x="40" y="72" font-size="14" fill="rgba(238,242,255,.95)" font-weight="900" id="thoughtLine">Build on it</text>
+            </svg>
+
+            <svg class="chrysalis" id="chrysalis" viewBox="0 0 220 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M108 20C130 46 134 70 132 92C130 120 118 150 108 160C98 150 86 120 84 92C82 70 86 46 108 20Z"
+                    fill="rgba(124,140,255,.30)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+            </svg>
+            <svg class="butterfly" id="butterfly" viewBox="0 0 220 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M112 50C88 36 64 34 44 50C26 64 26 92 44 110C64 130 92 120 112 96Z"
+                    fill="rgba(255,204,102,.35)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+              <path d="M112 50C136 36 160 34 180 50C198 64 198 92 180 110C160 130 132 120 112 96Z"
+                    fill="rgba(118,167,255,.28)" stroke="rgba(255,255,255,.18)" stroke-width="3"/>
+              <rect x="106" y="54" width="12" height="78" rx="6" fill="rgba(255,255,255,.25)" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
+            </svg>
+
+            <div class="ground"></div>
+          </div>
+
+          <div class="bubble">
+            <div class="bubbleTop">
+              <strong>Sentence</strong>
+              <span id="focusLabel">Start</span>
+            </div>
+            <div class="tokens" id="tokens"></div>
+          </div>
+
+          <p class="caption">Rule: Keep the sentence. Keep adding.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chips">
+          <span class="chip gold">Steps</span>
+          <span class="chip accent">Quick view</span>
+        </div>
+        <div id="side"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ✅ STARTING SENTENCE WILL ALWAYS SHOW
+    const BASE = ["If","a","caterpillar","can","fly","so","can","I."];
+    const tok = (w, kind="base") => ({ w, kind });
+
+    function EXPLAIN(mode){
+      const isLit = mode === "literature";
+      return [
+        { label:"Start",
+          text:"Building on students answer: keep the original sentence and add to it (do not rewrite).",
+          keys:["Keep it.","Add on."]
+        },
+        { label:"WHO/WHAT",
+          text:"Add details or a quick reason (who/what happened? what did you notice?).",
+          keys:["because…","for example…","such as…"]
+        },
+        { label:"WHY",
+          text:"Add your reasoning (what the detail proves).",
+          keys:["showing that…","this means…","as a result…"]
+        },
+        { label: isLit ? "MESSAGE" : "MAIN IDEA",
+          text: isLit ? "State the message/theme (life lesson): what the song/text teaches."
+                     : "State the main idea (big information): what the text explains.",
+          keys: isLit ? ["the message is…","this teaches that…","the author suggests…"]
+                     : ["the main idea is…","this explains that…","the text shows that…"]
+        },
+        { label:"ACADEMIC",
+          text:"Upgrade words (same idea).",
+          keys:["This demonstrates…","This suggests…","This illustrates…"],
+          showBank:true
+        }
+      ];
+    }
+
+    const LITERATURE = [
+      { title:"Start", focus:"Start", add:[], action:{x:0,crawl:false,point:false,think:true,chrysalis:false,butterfly:false}, thought:"Build on it" },
+      { title:"WHO/WHAT", focus:"WHO/WHAT", add:[tok(",", "base"), tok("because","detail"), tok("it","detail"), tok("goes","detail"), tok("through","detail"), tok("metamorphosis","detail"), tok("and","detail"), tok("develops","detail"), tok("wings","detail")], action:{x:190,crawl:true,point:true,think:true,chrysalis:false,butterfly:false}, thought:"Details / reason" },
+      { title:"WHY", focus:"WHY", add:[tok(",", "base"), tok("showing","why"), tok("that","why"), tok("change","why"), tok("can","why"), tok("lead","why"), tok("to","why"), tok("new","why"), tok("abilities","why")], action:{x:380,crawl:true,point:true,think:true,chrysalis:false,butterfly:false}, thought:"Reasoning" },
+      { title:"MESSAGE", focus:"MESSAGE", add:[tok(",", "base"), tok("and","theme"), tok("the","theme"), tok("message","theme"), tok("is","theme"), tok("that","theme"), tok("growth","theme"), tok("takes","theme"), tok("time","theme"), tok("and","theme"), tok("believing","theme"), tok("in","theme"), tok("yourself","theme"), tok("helps","theme"), tok("you","theme"), tok("reach","theme"), tok("your","theme"), tok("potential","theme")], action:{x:560,crawl:true,point:true,think:true,chrysalis:false,butterfly:false}, thought:"Message" },
+      { title:"ACADEMIC", focus:"ACADEMIC", add:[tok(".", "base"), tok("This","acad"), tok("demonstrates","acad"), tok("that","acad"), tok("transformation","acad"), tok("can","acad"), tok("support","acad"), tok("personal","acad"), tok("growth","acad"), tok("and","acad"), tok("help","acad"), tok("individuals","acad"), tok("overcome","acad"), tok("challenges","acad"), tok("to","acad"), tok("reach","acad"), tok("their","acad"), tok("potential","acad")], action:{x:740,crawl:true,point:false,think:false,chrysalis:true,butterfly:true}, thought:"Academic" }
+    ];
+
+    const INFORMATIONAL = [
+      { title:"Start", focus:"Start", add:[], action:{x:0,crawl:false,point:false,think:true,chrysalis:false,butterfly:false}, thought:"Build on it" },
+      { title:"WHO/WHAT", focus:"WHO/WHAT", add:[tok(",", "base"), tok("because","detail"), tok("it","detail"), tok("goes","detail"), tok("through","detail"), tok("metamorphosis","detail"), tok("and","detail"), tok("develops","detail"), tok("wings","detail")], action:{x:190,crawl:true,point:true,think:true,chrysalis:false,butterfly:false}, thought:"Details / reason" },
+      { title:"WHY", focus:"WHY", add:[tok(",", "base"), tok("which","why"), tok("is","why"), tok("important","why"), tok("because","why"), tok("this","why"), tok("process","why"), tok("supports","why"), tok("survival","why")], action:{x:380,crawl:true,point:true,think:true,chrysalis:false,butterfly:false}, thought:"Reasoning" },
+      { title:"MAIN IDEA", focus:"MAIN IDEA", add:[tok(",", "base"), tok("and","theme"), tok("the","theme"), tok("main","theme"), tok("idea","theme"), tok("is","theme"), tok("that","theme"), tok("organisms","theme"), tok("change","theme"), tok("through","theme"), tok("life-cycle","theme"), tok("stages","theme")], action:{x:560,crawl:true,point:true,think:true,chrysalis:false,butterfly:false}, thought:"Main idea" },
+      { title:"ACADEMIC", focus:"ACADEMIC", add:[tok(".", "base"), tok("Overall","acad"), tok(",", "base"), tok("the","acad"), tok("text","acad"), tok("demonstrates","acad"), tok("that","acad"), tok("metamorphosis","acad"), tok("is","acad"), tok("a","acad"), tok("structured","acad"), tok("developmental","acad"), tok("process","acad"), tok("that","acad"), tok("supports","acad"), tok("adaptation","acad"), tok("and","acad"), tok("survival","acad")], action:{x:740,crawl:true,point:false,think:false,chrysalis:true,butterfly:true}, thought:"Academic" }
+    ];
+
+    const $ = (id)=>document.getElementById(id);
+    const playBtn = $("playBtn"), nextBtn = $("nextBtn"), resetBtn = $("resetBtn");
+    const litBtn = $("litBtn"), infoBtn = $("infoBtn");
+    const stepTitle = $("stepTitle"), dots = $("dots"), side = $("side");
+    const exLabel = $("exLabel"), exText = $("exText"), exKeys = $("exKeys"), bank = $("bank");
+    const box1 = $("box1"), box2 = $("box2"), box3 = $("box3"), box4 = $("box4");
+    const box3tag = $("box3tag"), box3txt = $("box3txt");
+    const catWrap = $("catWrap"), thought = $("thought"), thoughtLine = $("thoughtLine");
+    const chrysalis = $("chrysalis"), butterfly = $("butterfly");
+    const focusLabel = $("focusLabel"), tokensWrap = $("tokens");
+    const thoughtSvg = $("thought");
+
+    let mode = "literature";
+    let idx = 0;
+    let playing = false;
+    let timers = [];
+
+    const steps = ()=> mode==="literature" ? LITERATURE : INFORMATIONAL;
+    const explain = ()=> EXPLAIN(mode);
+
+    function clearTimers(){ timers.forEach(t=>clearTimeout(t)); timers=[]; }
+
+    function buildDots(){
+      dots.innerHTML="";
+      for(let i=0;i<steps().length;i++){
+        const d=document.createElement("div");
+        d.className="dot"+(i===0?" active":"");
+        dots.appendChild(d);
+      }
+    }
+    function buildSide(){
+      side.innerHTML="";
+      steps().forEach((s,i)=>{
+        const div=document.createElement("div");
+        div.className="sideStep"+(i===0?" active":"");
+        div.innerHTML = `<h3>${i+1}. ${s.title}</h3><p>${s.focus}</p>`;
+        side.appendChild(div);
+      });
+    }
+    function setActive(i){
+      [...dots.children].forEach((d,n)=>d.classList.toggle("active", n===i));
+      [...side.children].forEach((d,n)=>d.classList.toggle("active", n===i));
+    }
+
+    function showBoxes(i){
+      const show = (el, on)=>{ el.classList.toggle("show", !!on); el.classList.toggle("hidden", !on); };
+      show(box1, i>=1); show(box2, i>=2); show(box3, i>=3); show(box4, i>=4);
+      if(mode==="literature"){ box3tag.textContent="MESSAGE"; box3txt.textContent="Theme"; }
+      else{ box3tag.textContent="MAIN IDEA"; box3txt.textContent="Central idea"; }
+    }
+
+    function cumulativeTokens(stepIndex){
+      let out = BASE.map(w => tok(w,"base"));
+      for(let i=0;i<=stepIndex;i++) out = out.concat(steps()[i].add);
+      return out;
+    }
+
+    function renderTokens(all, newCount){
+      tokensWrap.innerHTML="";
+      const split = all.length - newCount;
+      all.forEach((tkn,i)=>{
+        const span=document.createElement("span");
+        span.className = "token";
+        const isNew = i>=split && newCount>0;
+        if(isNew){
+          span.classList.add("added");
+          if(tkn.kind==="theme") span.classList.add("theme");
+          if(tkn.kind==="acad") span.classList.add("acad");
+          span.style.animationDelay = ((i - split) * 70) + "ms";
+        }
+        span.textContent = tkn.w;
+        tokensWrap.appendChild(span);
+      });
+    }
+
+    function setExplainPanel(i){
+      const e = explain()[i];
+      exLabel.textContent = e.label;
+      exText.textContent = e.text;
+
+      exKeys.innerHTML="";
+      (e.keys || []).forEach(k=>{
+        const el=document.createElement("div");
+        el.className="key";
+        el.textContent = k;
+        exKeys.appendChild(el);
+      });
+
+      bank.classList.toggle("show", !!e.showBank);
+    }
+
+    function setCaterpillar(action){
+      catWrap.style.transform = `translateX(${action.x}px)`;
+      catWrap.classList.toggle("crawl", !!action.crawl);
+      catWrap.classList.toggle("point", !!action.point);
+      catWrap.classList.toggle("talk", !action.crawl);
+
+      chrysalis.classList.toggle("show", !!action.chrysalis);
+      butterfly.classList.toggle("show", !!action.butterfly);
+
+      thoughtSvg.classList.toggle("show", true);
+
+      if(action.chrysalis){
+        catWrap.style.opacity = "0";
+        setTimeout(()=>{ catWrap.style.opacity = "1"; }, 650);
+      }else{
+        catWrap.style.opacity = "1";
+      }
+    }
+
+    function render(i){
+      clearTimers();
+      idx = i;
+
+      const s = steps()[i];
+      stepTitle.textContent = s.title;
+      focusLabel.textContent = s.focus;
+
+      setActive(i);
+      showBoxes(i);
+      setExplainPanel(i);
+
+      thoughtLine.textContent = s.thought || "Build on it";
+      thought.classList.toggle("show", true);
+
+      setCaterpillar(s.action);
+
+      // ✅ ALWAYS show the base sentence immediately
+      const newCount = s.add.length;
+      renderTokens(cumulativeTokens(i), newCount);
+    }
+
+    function next(){
+      render((idx+1) % steps().length);
+    }
+    function reset(){
+      playing=false; playBtn.textContent="▶ Play";
+      clearTimers();
+      render(0);
+    }
+    function play(){
+      if(playing){
+        playing=false; playBtn.textContent="▶ Play"; clearTimers();
+        return;
+      }
+      playing=true; playBtn.textContent="⏸ Pause";
+      const duration = 4200;
+
+      for(let i=0;i<steps().length;i++){
+        timers.push(setTimeout(()=>{
+          if(!playing) return;
+          render(i);
+          if(i===steps().length-1){
+            playing=false;
+            playBtn.textContent="▶ Play";
+          }
+        }, i*duration));
+      }
+    }
+
+    function setMode(newMode){
+      mode = newMode;
+      idx = 0; playing=false; playBtn.textContent="▶ Play";
+      clearTimers();
+      litBtn.classList.toggle("active", mode==="literature");
+      infoBtn.classList.toggle("active", mode==="informational");
+      buildDots(); buildSide(); render(0);
+    }
+
+    // ✅ NEXT BUTTON FIX (explicit + safe)
+    nextBtn.addEventListener("click", (e)=>{ e.preventDefault(); next(); });
+    playBtn.addEventListener("click", (e)=>{ e.preventDefault(); play(); });
+    resetBtn.addEventListener("click", (e)=>{ e.preventDefault(); reset(); });
+    litBtn.addEventListener("click", ()=>setMode("literature"));
+    infoBtn.addEventListener("click", ()=>setMode("informational"));
+
+    document.addEventListener("keydown",(e)=>{
+      if(e.code==="Space"){e.preventDefault(); play();}
+      if(e.code==="ArrowRight"){e.preventDefault(); next();}
+      if(e.key.toLowerCase()==="r"){e.preventDefault(); reset();}
+    });
+
+    buildDots(); buildSide(); render(0);
+  </script>
+</body>
+</html>
